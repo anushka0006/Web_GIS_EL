@@ -1,0 +1,57 @@
+# =====================================================================
+# GitHub Actions: on every push to "main"
+#   1. turn client/data/*.geojson into ONE PMTiles file (tippecanoe + pmtiles)
+#   2. publish the client folder on GitHub Pages
+# Enable once: GitHub repo -> Settings -> Pages -> Source: "GitHub Actions"
+# =====================================================================
+name: Deploy map to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:            # also allows a manual "Run workflow" button
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install tippecanoe and the pmtiles tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tippecanoe
+          curl -sL https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz | tar xz
+          ./pmtiles version
+
+      - name: Build vector tiles -> PMTiles
+        run: |
+          # each GeoJSON becomes one layer inside the tiles (-L name:file)
+          tippecanoe -o tiles.mbtiles -zg --drop-densest-as-needed --force \
+            -L hex:client/data/hex_r9.geojson \
+            -L services:client/data/services.geojson \
+            -L area:client/data/area.geojson
+          ./pmtiles convert tiles.mbtiles client/data/pune.pmtiles
+          ls -lh client/data
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: client
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish on GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
