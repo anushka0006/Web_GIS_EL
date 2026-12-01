@@ -1,0 +1,33 @@
+# The web client is stateless (just HTML/JS files) -> a normal Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: client
+spec:
+  replicas: 2                       # two copies; if one dies the other still serves
+  selector:
+    matchLabels:
+      app: client
+  template:
+    metadata:
+      labels:
+        app: client
+    spec:
+      containers:
+        - name: client
+          image: webgis-client:1.0          # built locally, loaded with "kind load docker-image"
+          imagePullPolicy: IfNotPresent     # do not try to download it from Docker Hub
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: client
+spec:
+  selector:
+    app: client
+  ports:
+    - port: 80
+      targetPort: 80
+# Open it with:  kubectl port-forward service/client 8082:80   ->  http://localhost:8082

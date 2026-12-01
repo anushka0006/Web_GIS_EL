@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clinic Walk Map - Pune</title>
+
+  <!-- MapLibre GL JS: the open-source library that draws the map -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <!-- PMTiles: lets MapLibre read vector tiles from ONE static file (public site) -->
+  <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Title bar: plain words, large text, for senior citizens (60+) -->
+  <header>
+    <h1>Healthcare Accessibility in Kothrud</h1>
+    <p id="subtitle">A Walking-Time Analysis for Senior Citizens &middot;Kothrud, Pune</p>
+  </header>
+
+  <main>
+    <div id="map" aria-label="Map of walking time to the nearest clinic"></div>
+
+    <!-- Side panel: layer switcher + speed choice + legend -->
+    <aside id="panel">
+
+      <section>
+        <h2>Walking speed</h2>
+        <div class="speed">
+          <button id="btnSenior" class="active">Senior<br><small>3.6 km/h</small></button>
+          <button id="btnNormal">Adult<br><small>4.8 km/h</small></button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Minutes to the nearest clinic</h2>
+        <ul class="legend">
+          <li><span style="background:#2c7bb6"></span> Under 10 min</li>
+          <li><span style="background:#abd9e9"></span> 10 to 15 min</li>
+          <li><span style="background:#fdae61"></span> 15 to 25 min</li>
+          <li><span style="background:#d7191c"></span> Over 25 min</li>
+          <li><span class="dot named"></span> Clinic / hospital</li>
+          <li><span class="dot unnamed"></span> Clinic without a name</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Show on map</h2>
+        <label><input type="checkbox" id="chkHex" checked> Walking time (hexagons)</label>
+        <label><input type="checkbox" id="chkServices" checked> Clinics and hospitals</label>
+        <label><input type="checkbox" id="chkArea" checked> Ward boundary</label>
+        <label class="server-only"><input type="checkbox" id="chkDem"> Height of land (DEM)</label>
+      </section>
+
+      <!-- Only for the performance test (Q9), works with the local servers -->
+      <section class="server-only">
+        <h2>Buildings (speed test)</h2>
+        <label><input type="radio" name="bld" value="none" checked> Off</label>
+        <label><input type="radio" name="bld" value="wms"> As images (WMS)</label>
+        <label><input type="radio" name="bld" value="wfs"> One big file (WFS)</label>
+        <label><input type="radio" name="bld" value="mvt"> Vector tiles (MVT)</label>
+      </section>
+
+      <p class="hint">Tap a hexagon or a clinic for details.</p>
+      <p class="mode">Data mode: <b id="modeName"></b></p>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

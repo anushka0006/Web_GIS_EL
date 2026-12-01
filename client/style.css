@@ -1,0 +1,90 @@
+/* =========================================================
+   style.css - designed for senior citizens (60+):
+   - large text (base 19px), strong contrast
+   - big buttons and checkboxes that are easy to tap
+   ========================================================= */
+
+:root {
+  --bg: #ffffff;
+  --text: #1a1a1a;
+  --muted: #444444;
+  --accent: #0b5394;
+  --panel: #f4f6f8;
+  --border: #c9ced6;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: Verdana, "Segoe UI", Arial, sans-serif;   /* very readable font */
+  font-size: 19px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body { display: flex; flex-direction: column; }
+
+header {
+  background: var(--accent);
+  color: #fff;
+  padding: 12px 20px;
+}
+header h1 { margin: 0; font-size: 1.4rem; line-height: 1.3; }
+header p  { margin: 4px 0 0; font-size: 1rem; }
+
+main { flex: 1; display: flex; min-height: 0; }
+
+#map { flex: 1; min-height: 300px; }
+
+#panel {
+  width: 330px;
+  overflow-y: auto;
+  background: var(--panel);
+  border-left: 2px solid var(--border);
+  padding: 12px 18px;
+}
+#panel h2 { font-size: 1.05rem; margin: 14px 0 8px; }
+
+/* big tappable checkboxes / radio buttons */
+#panel label { display: flex; align-items: center; gap: 10px; padding: 6px 0; cursor: pointer; }
+#panel input { width: 26px; height: 26px; accent-color: var(--accent); }
+
+/* speed switch: two large buttons */
+.speed { display: flex; gap: 10px; }
+.speed button {
+  flex: 1;
+  font-size: 1.05rem;
+  padding: 10px;
+  border: 3px solid var(--accent);
+  background: #fff;
+  color: var(--accent);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.speed button.active { background: var(--accent); color: #fff; font-weight: bold; }
+
+/* legend */
+.legend { list-style: none; padding: 0; margin: 0; }
+.legend li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.legend span { width: 34px; height: 22px; border: 1px solid #555; display: inline-block; }
+.legend .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; outline: 1px solid #555; }
+.legend .named   { background: #1b7837; }
+.legend .unnamed { background: #e66101; width: 16px; height: 16px; }
+
+.hint { color: var(--muted); }
+.mode { color: var(--muted); font-size: 0.85rem; }
+
+/* pop-ups: large text too */
+.maplibregl-popup-content { font-size: 1.05rem; line-height: 1.45; padding: 14px 18px; }
+.maplibregl-popup-content h3 { margin: 0 0 6px; font-size: 1.15rem; }
+.maplibregl-popup-close-button { font-size: 28px; width: 36px; height: 36px; }
+
+/* phones: panel goes below the map */
+@media (max-width: 760px) {
+  html, body { font-size: 17px; }
+  main { flex-direction: column; }
+  #map { min-height: 55vh; }
+  #panel { width: 100%; border-left: none; border-top: 2px solid var(--border); }
+}

@@ -1,0 +1,56 @@
+# PostGIS runs as a StatefulSet (not a Deployment) because a database
+# needs a STABLE name (postgis-0) and its OWN disk that survives restarts.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgis                 # other pods reach the DB at host "postgis"
+spec:
+  selector:
+    app: postgis
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgis
+spec:
+  serviceName: postgis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgis
+  template:
+    metadata:
+      labels:
+        app: postgis
+    spec:
+      containers:
+        - name: postgis
+          image: postgis/postgis:16-3.4
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: postgis-secret          # user, password, db name from the Secret
+          env:
+            - name: PGDATA                    # sub-folder, because the volume root has lost+found
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:                     # pod is "Ready" only when the DB answers
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+  # PersistentVolumeClaim template: Kubernetes creates a 1 GiB disk "pgdata-postgis-0"
+  volumeClaimTemplates:
+    - metadata:
+        name: pgdata
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

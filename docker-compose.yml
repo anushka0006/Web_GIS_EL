@@ -1,0 +1,88 @@
+# =====================================================================
+# docker-compose.yml  -  our whole local Web GIS stack
+#
+#   postgis        : the database (stores all layers)          port 5432
+#   geoserver      : WMS / WFS / WCS map server                port 8080
+#   pg_tileserv    : vector tiles (MVT) straight from PostGIS  port 7800
+#   pg_featureserv : OGC API - Features (REST / JSON)          port 9000
+#   client         : our MapLibre web page (nginx)             port 8081
+#
+# Start:  docker compose up -d        Stop:  docker compose down
+# Inside this network, services talk to each other by SERVICE NAME
+# (e.g. "postgis"), NOT "localhost".
+# Passwords come from the .env file (copy .env.example -> .env).
+# =====================================================================
+
+services:
+
+  postgis:
+    image: postgis/postgis:16-3.4
+    container_name: postgis
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # keeps data when the container restarts
+      - ./sql:/sql:ro                      # so we can run our .sql files inside
+    healthcheck:                           # "healthy" only when the DB accepts connections
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  geoserver:
+    image: docker.osgeo.org/geoserver:2.26.1
+    container_name: geoserver
+    environment:
+      CORS_ENABLED: "true"                 # allow our web page to call GeoServer
+      SKIP_DEMO_DATA: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - geoserver_data:/opt/geoserver_data
+      - ./data/dem:/data/dem:ro            # the clipped DEM GeoTIFF
+    depends_on:
+      postgis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/geoserver/web/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  pg_tileserv:
+    image: pramsey/pg_tileserv:latest
+    container_name: pg_tileserv
+    environment:
+      # host name "postgis" = the service above
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgis:5432/${POSTGRES_DB}
+    ports:
+      - "7802:7800"
+    depends_on:
+      postgis:
+        condition: service_healthy
+
+  pg_featureserv:
+    image: pramsey/pg_featureserv:latest
+    container_name: pg_featureserv
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgis:5432/${POSTGRES_DB}
+    ports:
+      - "9000:9000"
+    depends_on:
+      postgis:
+        condition: service_healthy
+
+  client:
+    build: ./client                        # uses client/Dockerfile (multi-stage)
+    container_name: client
+    ports:
+      - "8081:80"
+
+volumes:
+  pgdata:
+  geoserver_data:

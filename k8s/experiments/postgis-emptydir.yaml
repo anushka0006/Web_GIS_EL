@@ -1,0 +1,32 @@
+# Q11 experiment ONLY (this folder is NOT applied by "kubectl apply -f k8s/").
+# Same PostGIS, but the disk is an emptyDir: it is deleted together with the pod.
+# Steps:  kubectl delete statefulset postgis
+#         kubectl apply -f k8s/experiments/postgis-emptydir.yaml
+#         (create a test table, delete the pod, see that the table is GONE)
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgis
+spec:
+  serviceName: postgis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgis
+  template:
+    metadata:
+      labels:
+        app: postgis
+    spec:
+      containers:
+        - name: postgis
+          image: postgis/postgis:16-3.4
+          envFrom:
+            - secretRef:
+                name: postgis-secret
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: pgdata
+          emptyDir: {}            # <- temporary disk, lives only as long as the pod

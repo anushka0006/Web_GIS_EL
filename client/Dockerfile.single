@@ -1,0 +1,12 @@
+# =====================================================================
+# ONLY for Q10 (image size comparison): a "fat" single-stage image.
+# Full Ubuntu base + nginx installed with apt -> much bigger image.
+#
+# Build:  docker build -f Dockerfile.single -t webgis-client:single ./client
+# Compare: docker images | findstr webgis-client
+# =====================================================================
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y nginx && rm -rf /var/lib/apt/lists/*
+COPY . /var/www/html/
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
